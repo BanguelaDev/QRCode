@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistema de Presença</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .dashboard-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 0;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            border: none;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        .btn-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+        .table-responsive {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .filter-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-5 fw-bold mb-3">
+                        <i class="fas fa-chart-bar me-3"></i>
+                        Dashboard de Presença
+                    </h1>
+                    <p class="lead mb-0">Acompanhe as presenças e gere relatórios detalhados</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="/scanner" class="btn btn-light btn-lg me-2">
+                        <i class="fas fa-qrcode me-2"></i>Scanner
+                    </a>
+                    <a href="/" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-home me-2"></i>Início
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid py-4">
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="stat-card p-4">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-primary me-3">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="totalAlunos">-</h3>
+                            <p class="text-muted mb-0">Total de Alunos</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card p-4">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-success me-3">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="presencasHoje">-</h3>
+                            <p class="text-muted mb-0">Presenças Hoje</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card p-4">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-info me-3">
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="presencasSemana">-</h3>
+                            <p class="text-muted mb-0">Esta Semana</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card p-4">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-warning me-3">
+                            <i class="fas fa-percentage"></i>
+                        </div>
+                        <div>
+                            <h3 class="mb-0" id="taxaPresenca">-%</h3>
+                            <p class="text-muted mb-0">Taxa de Presença</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-section">
+            <div class="row align-items-end">
+                <div class="col-md-3">
+                    <label for="dataInicio" class="form-label">Data Início</label>
+                    <input type="date" class="form-control" id="dataInicio">
+                </div>
+                <div class="col-md-3">
+                    <label for="dataFim" class="form-label">Data Fim</label>
+                    <input type="date" class="form-control" id="dataFim">
+                </div>
+                <div class="col-md-3">
+                    <label for="filtroData" class="form-label">Filtrar por Data</label>
+                    <input type="date" class="form-control" id="filtroData">
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-custom w-100" onclick="aplicarFiltros()">
+                        <i class="fas fa-filter me-2"></i>Aplicar Filtros
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <div class="col-md-6 mb-4">
+                <div class="chart-container">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Presenças por Dia
+                    </h5>
+                    <canvas id="presencasChart"></canvas>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="chart-container">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Top 10 Alunos
+                    </h5>
+                    <canvas id="alunosChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="chart-container">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-file-alt me-2"></i>
+                            Relatório Detalhado
+                        </h5>
+                        <button class="btn btn-custom" onclick="gerarRelatorio()">
+                            <i class="fas fa-download me-2"></i>Gerar Relatório
+                        </button>
+                    </div>
+                    <div id="relatorioDetalhado">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-spinner fa-spin me-2"></i>
+                            Carregando relatório...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Presenças Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <div class="p-3 border-bottom">
+                        <h5 class="mb-0">
+                            <i class="fas fa-list me-2"></i>
+                            Lista de Presenças
+                        </h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Aluno</th>
+                                    <th>Data/Hora</th>
+                                    <th>Localização</th>
+                                    <th>Transporte</th>
+                                </tr>
+                            </thead>
+                            <tbody id="presencasTable">
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>
+                                        Carregando presenças...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let presencasChart = null;
+        let alunosChart = null;
+
+        // Configurar datas padrão
+        document.addEventListener('DOMContentLoaded', function() {
+            const hoje = new Date();
+            const inicioSemana = new Date(hoje);
+            inicioSemana.setDate(hoje.getDate() - 7);
+            
+            document.getElementById('dataInicio').value = inicioSemana.toISOString().split('T')[0];
+            document.getElementById('dataFim').value = hoje.toISOString().split('T')[0];
+            document.getElementById('filtroData').value = hoje.toISOString().split('T')[0];
+            
+            carregarDados();
+        });
+
+        async function carregarDados() {
+            await Promise.all([
+                carregarEstatisticas(),
+                carregarPresencas(),
+                carregarRelatorio()
+            ]);
+        }
+
+        async function carregarEstatisticas() {
+            try {
+                // Carregar alunos
+                const alunosResponse = await fetch('/api/alunos');
+                const alunos = await alunosResponse.json();
+                document.getElementById('totalAlunos').textContent = alunos.length;
+
+                // Carregar presenças de hoje
+                const hoje = new Date().toISOString().split('T')[0];
+                const presencasHojeResponse = await fetch(`/api/presencas?data=${hoje}`);
+                const presencasHoje = await presencasHojeResponse.json();
+                document.getElementById('presencasHoje').textContent = presencasHoje.length;
+
+                // Calcular presenças da semana
+                const inicioSemana = new Date();
+                inicioSemana.setDate(inicioSemana.getDate() - 7);
+                const presencasSemanaResponse = await fetch('/api/presencas');
+                const presencasSemana = await presencasSemanaResponse.json();
+                
+                const presencasUltimaSemana = presencasSemana.filter(p => 
+                    new Date(p.data_hora) >= inicioSemana
+                );
+                document.getElementById('presencasSemana').textContent = presencasUltimaSemana.length;
+
+                // Calcular taxa de presença
+                const taxaPresenca = alunos.length > 0 ? 
+                    Math.round((presencasHoje.length / alunos.length) * 100) : 0;
+                document.getElementById('taxaPresenca').textContent = taxaPresenca + '%';
+
+                // Atualizar gráficos
+                atualizarGraficos(presencasSemana, alunos);
+
+            } catch (error) {
+                console.error('Erro ao carregar estatísticas:', error);
+            }
+        }
+
+        async function carregarPresencas() {
+            try {
+                const response = await fetch('/api/presencas');
+                const presencas = await response.json();
+                
+                const tbody = document.getElementById('presencasTable');
+                tbody.innerHTML = '';
+                
+                if (presencas.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Nenhuma presença registrada</td></tr>';
+                    return;
+                }
+                
+                presencas.forEach(presenca => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><strong>${presenca.aluno_nome}</strong></td>
+                        <td>${new Date(presenca.data_hora).toLocaleString('pt-BR')}</td>
+                        <td>${presenca.localizacao || '-'}</td>
+                        <td>${presenca.tipo_transporte || '-'}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('Erro ao carregar presenças:', error);
+                document.getElementById('presencasTable').innerHTML = 
+                    '<tr><td colspan="4" class="text-center text-danger">Erro ao carregar presenças</td></tr>';
+            }
+        }
+
+        async function carregarRelatorio() {
+            try {
+                const dataInicio = document.getElementById('dataInicio').value;
+                const dataFim = document.getElementById('dataFim').value;
+                
+                const response = await fetch(`/api/relatorio?data_inicio=${dataInicio}&data_fim=${dataFim}`);
+                const relatorio = await response.json();
+                
+                const container = document.getElementById('relatorioDetalhado');
+                container.innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Período: ${relatorio.periodo.inicio} a ${relatorio.periodo.fim}</h6>
+                            <p><strong>Total de Presenças:</strong> ${relatorio.total_presencas}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Presenças por Aluno:</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Aluno</th>
+                                            <th>Presenças</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${Object.entries(relatorio.presencas_por_aluno).map(([aluno, count]) => `
+                                            <tr>
+                                                <td>${aluno}</td>
+                                                <td><span class="badge bg-primary">${count}</span></td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+            } catch (error) {
+                console.error('Erro ao carregar relatório:', error);
+                document.getElementById('relatorioDetalhado').innerHTML = 
+                    '<div class="text-center text-danger">Erro ao carregar relatório</div>';
+            }
+        }
+
+        function atualizarGraficos(presencas, alunos) {
+            // Gráfico de presenças por dia
+            const ctxPresencas = document.getElementById('presencasChart').getContext('2d');
+            if (presencasChart) presencasChart.destroy();
+            
+            // Agrupar presenças por dia
+            const presencasPorDia = {};
+            presencas.forEach(p => {
+                const data = new Date(p.data_hora).toLocaleDateString('pt-BR');
+                presencasPorDia[data] = (presencasPorDia[data] || 0) + 1;
+            });
+            
+            presencasChart = new Chart(ctxPresencas, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(presencasPorDia),
+                    datasets: [{
+                        label: 'Presenças',
+                        data: Object.values(presencasPorDia),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de top alunos
+            const ctxAlunos = document.getElementById('alunosChart').getContext('2d');
+            if (alunosChart) alunosChart.destroy();
+            
+            // Contar presenças por aluno
+            const presencasPorAluno = {};
+            presencas.forEach(p => {
+                presencasPorAluno[p.aluno_nome] = (presencasPorAluno[p.aluno_nome] || 0) + 1;
+            });
+            
+            // Top 10 alunos
+            const topAlunos = Object.entries(presencasPorAluno)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10);
+            
+            alunosChart = new Chart(ctxAlunos, {
+                type: 'bar',
+                data: {
+                    labels: topAlunos.map(([aluno]) => aluno),
+                    datasets: [{
+                        label: 'Presenças',
+                        data: topAlunos.map(([, count]) => count),
+                        backgroundColor: '#764ba2',
+                        borderColor: '#667eea',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function aplicarFiltros() {
+            carregarDados();
+        }
+
+        function gerarRelatorio() {
+            const dataInicio = document.getElementById('dataInicio').value;
+            const dataFim = document.getElementById('dataFim').value;
+            
+            // Criar link para download do relatório
+            const url = `/api/relatorio?data_inicio=${dataInicio}&data_fim=${dataFim}`;
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+</html>

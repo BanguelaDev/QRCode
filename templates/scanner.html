@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner QR Code - Sistema de Presença</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        .scanner-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .scanner-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        .scanner-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        #reader {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .btn-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+        }
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+        .presenca-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .manual-input {
+            background: #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="scanner-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="row mb-4">
+                <div class="col-12 text-center text-white">
+                    <h1 class="display-6 fw-bold mb-3">
+                        <i class="fas fa-qrcode me-3"></i>
+                        Scanner de Presença
+                    </h1>
+                    <p class="lead">Escaneie o QR Code do aluno para registrar a presença</p>
+                </div>
+            </div>
+
+            <!-- Scanner Card -->
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="scanner-card">
+                        <div class="scanner-header">
+                            <h3 class="mb-0">
+                                <i class="fas fa-camera me-2"></i>
+                                Câmera Scanner
+                            </h3>
+                        </div>
+                        <div class="p-4">
+                            <!-- Scanner Area -->
+                            <div id="reader" class="mb-4"></div>
+                            
+                            <!-- Status Messages -->
+                            <div id="statusMessage" style="display: none;"></div>
+                            
+                            <!-- Presença Info -->
+                            <div id="presencaInfo" class="presenca-info" style="display: none;">
+                                <h5 class="text-success mb-3">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    Presença Registrada!
+                                </h5>
+                                <div id="presencaDetails"></div>
+                            </div>
+
+                            <!-- Manual Input -->
+                            <div class="manual-input">
+                                <h6 class="mb-3">
+                                    <i class="fas fa-keyboard me-2"></i>
+                                    Entrada Manual (QR Code)
+                                </h6>
+                                <div class="row g-2">
+                                    <div class="col">
+                                        <input type="text" class="form-control" id="manualQR" placeholder="Cole o código QR aqui">
+                                    </div>
+                                    <div class="col-auto">
+                                        <button class="btn btn-custom" onclick="registrarPresencaManual()">
+                                            <i class="fas fa-check me-1"></i>Registrar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Transport Info -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label for="localizacao" class="form-label">Localização (opcional)</label>
+                                    <input type="text" class="form-control" id="localizacao" placeholder="Ex: Ponto A, Escola">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="tipoTransporte" class="form-label">Tipo de Transporte</label>
+                                    <select class="form-select" id="tipoTransporte">
+                                        <option value="">Selecione...</option>
+                                        <option value="Van">Van</option>
+                                        <option value="Ônibus">Ônibus</option>
+                                        <option value="Carro">Carro</option>
+                                        <option value="Outro">Outro</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="text-center">
+                                <button class="btn btn-custom me-2" onclick="startScanner()">
+                                    <i class="fas fa-play me-2"></i>Iniciar Scanner
+                                </button>
+                                <button class="btn btn-outline-secondary me-2" onclick="stopScanner()">
+                                    <i class="fas fa-stop me-2"></i>Parar Scanner
+                                </button>
+                                <a href="/dashboard" class="btn btn-outline-primary">
+                                    <i class="fas fa-chart-bar me-2"></i>Ver Relatórios
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Presences -->
+            <div class="row mt-5">
+                <div class="col-12">
+                    <div class="scanner-card">
+                        <div class="scanner-header">
+                            <h3 class="mb-0">
+                                <i class="fas fa-history me-2"></i>
+                                Presenças Recentes
+                            </h3>
+                        </div>
+                        <div class="p-4">
+                            <div id="recentPresences">
+                                <div class="text-center text-muted">
+                                    <i class="fas fa-spinner fa-spin me-2"></i>
+                                    Carregando presenças...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let html5QrcodeScanner = null;
+        let isScanning = false;
+
+        // Inicializar scanner
+        function startScanner() {
+            if (isScanning) return;
+            
+            html5QrcodeScanner = new Html5Qrcode("reader");
+            const config = { 
+                fps: 10, 
+                qrbox: { width: 250, height: 250 } 
+            };
+
+            html5QrcodeScanner.start(
+                { facingMode: "environment" }, 
+                config, 
+                onScanSuccess, 
+                onScanFailure
+            ).then(() => {
+                isScanning = true;
+                showStatus('Scanner iniciado! Aponte a câmera para o QR Code.', 'success');
+            }).catch(err => {
+                console.error(err);
+                showStatus('Erro ao iniciar scanner. Verifique as permissões da câmera.', 'error');
+            });
+        }
+
+        function stopScanner() {
+            if (html5QrcodeScanner && isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    isScanning = false;
+                    showStatus('Scanner parado.', 'info');
+                }).catch(err => {
+                    console.error(err);
+                });
+            }
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            console.log(`QR Code detectado: ${decodedText}`);
+            registrarPresenca(decodedText);
+        }
+
+        function onScanFailure(error) {
+            // Falha silenciosa - não mostrar erro para cada frame
+        }
+
+        async function registrarPresenca(qrCode) {
+            const localizacao = document.getElementById('localizacao').value;
+            const tipoTransporte = document.getElementById('tipoTransporte').value;
+
+            try {
+                const response = await fetch('/api/presenca', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `qr_code=${encodeURIComponent(qrCode)}&localizacao=${encodeURIComponent(localizacao)}&tipo_transporte=${encodeURIComponent(tipoTransporte)}`
+                });
+
+                if (response.ok) {
+                    const presenca = await response.json();
+                    showPresencaSuccess(presenca);
+                    carregarPresencasRecentes();
+                    
+                    // Limpar campos
+                    document.getElementById('localizacao').value = '';
+                    document.getElementById('tipoTransporte').value = '';
+                } else {
+                    const error = await response.json();
+                    showStatus(`Erro: ${error.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('Erro ao registrar presença', 'error');
+                console.error(error);
+            }
+        }
+
+        async function registrarPresencaManual() {
+            const qrCode = document.getElementById('manualQR').value.trim();
+            if (!qrCode) {
+                showStatus('Por favor, digite o código QR', 'error');
+                return;
+            }
+            
+            await registrarPresenca(qrCode);
+            document.getElementById('manualQR').value = '';
+        }
+
+        function showPresencaSuccess(presenca) {
+            const presencaInfo = document.getElementById('presencaInfo');
+            const presencaDetails = document.getElementById('presencaDetails');
+            
+            presencaDetails.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Aluno:</strong> ${presenca.aluno_nome}<br>
+                        <strong>Data/Hora:</strong> ${new Date(presenca.data_hora).toLocaleString('pt-BR')}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Localização:</strong> ${presenca.localizacao || 'Não informada'}<br>
+                        <strong>Transporte:</strong> ${presenca.tipo_transporte || 'Não informado'}
+                    </div>
+                </div>
+            `;
+            
+            presencaInfo.style.display = 'block';
+            showStatus('Presença registrada com sucesso!', 'success');
+            
+            // Esconder após 5 segundos
+            setTimeout(() => {
+                presencaInfo.style.display = 'none';
+            }, 5000);
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.className = `status-${type}`;
+            statusDiv.innerHTML = message;
+            statusDiv.style.display = 'block';
+            
+            // Esconder após 3 segundos
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        async function carregarPresencasRecentes() {
+            try {
+                const response = await fetch('/api/presencas');
+                const presencas = await response.json();
+                
+                const container = document.getElementById('recentPresences');
+                
+                if (presencas.length === 0) {
+                    container.innerHTML = '<div class="text-center text-muted">Nenhuma presença registrada hoje</div>';
+                    return;
+                }
+                
+                container.innerHTML = presencas.slice(0, 5).map(presenca => `
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                        <div>
+                            <strong>${presenca.aluno_nome}</strong><br>
+                            <small class="text-muted">${new Date(presenca.data_hora).toLocaleString('pt-BR')}</small>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted">
+                                ${presenca.localizacao ? `<i class="fas fa-map-marker-alt me-1"></i>${presenca.localizacao}<br>` : ''}
+                                ${presenca.tipo_transporte ? `<i class="fas fa-bus me-1"></i>${presenca.tipo_transporte}` : ''}
+                            </small>
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Erro ao carregar presenças:', error);
+                document.getElementById('recentPresences').innerHTML = '<div class="text-center text-danger">Erro ao carregar presenças</div>';
+            }
+        }
+
+        // Carregar presenças ao inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            carregarPresencasRecentes();
+        });
+
+        // Permitir Enter no campo manual
+        document.getElementById('manualQR').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                registrarPresencaManual();
+            }
+        });
+    </script>
+</body>
+</html>
